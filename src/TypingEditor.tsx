@@ -60,10 +60,13 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
 
     const changes = e.changes.map((c) => ({ text: c.text, rangeLength: c.rangeLength }));
     const ev = stateRef.current.process(buf, changes, e.isFlush);
-    onStatsRef.current(stateRef.current.stats(), buf);
+    const s = stateRef.current.stats();
+    onStatsRef.current(s, buf);
     onEventRef.current(ev);
 
-    const willComplete = buf === tgt;
+    // 완성 = 목표의 모든 칸 재현(100%). buf===target 보다 관대 — 빈 줄에 들어간 자동
+    // 들여쓰기 공백 등 trailing 잡음 때문에 100%인데도 안 끝나던 버그를 막는다.
+    const willComplete = s.total > 0 && s.matched === s.total;
 
     // ── 사운드: 자동완성/포맷으로 맞을 때(탁/촤라락), 완성 때(팡파레)만. 틀리는 소리 없음. ──
     if (!willComplete) {
@@ -74,7 +77,6 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
     if (willComplete) {
       doneRef.current = true;
       const elapsed = performance.now() - (startRef.current ?? performance.now());
-      const s = stateRef.current.stats();
       const result = computeScore(tgt.length, elapsed, s.autoAccepts);
       sfx.complete();
       onCompleteRef.current(result);

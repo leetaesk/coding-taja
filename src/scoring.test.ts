@@ -26,6 +26,13 @@ describe("countMatched — 줄·칸 단위 매칭", () => {
     const target = "ab\ncd";
     expect(countMatched(target, target)).toBe(target.length); // 5
   });
+
+  it("빈 줄에 자동 들여쓰기 공백이 들어가도 모든 칸 재현 시 100% (완성 판정 버그 회귀)", () => {
+    const target = "ab\n\ncd"; // 가운데 빈 줄
+    const buf = "ab\n  \ncd"; // 빈 줄에 공백 2칸 (autoIndent)
+    // 빈 줄은 비교할 칸이 0이라 공백은 매칭에 영향 없음 → matched === total
+    expect(countMatched(buf, target)).toBe(target.length);
+  });
 });
 
 describe("TypingState — 자동완성/버스트 감지, 오타 개념 없음", () => {
