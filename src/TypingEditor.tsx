@@ -5,7 +5,7 @@ import {
   BIG_JUMP,
   TypingState,
   computeScore,
-  correctPrefixLength,
+  countMatched,
   type ProcessEvents,
   type ScoreResult,
   type Stats,
@@ -16,7 +16,8 @@ import type { Snippet } from "./snippets";
 
 interface Props {
   snippet: Snippet;
-  onStats: (s: Stats) => void;
+  /** 변경마다 통계 + 현재 버퍼(왼쪽 보기 칸단위 매칭용)를 알린다. */
+  onStats: (s: Stats, buf: string) => void;
   onEvent: (e: ProcessEvents) => void;
   onComplete: (r: ScoreResult) => void;
 }
@@ -39,12 +40,11 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
   const langRef = useRef(snippet.lang);
   langRef.current = snippet.lang;
 
-  // 스니펫이 바뀌면(=remount 되지만 안전하게) 상태 초기화.
   useEffect(() => {
     stateRef.current.reset(snippet.code);
     startRef.current = null;
     doneRef.current = false;
-    onStatsRef.current(stateRef.current.stats());
+    onStatsRef.current(stateRef.current.stats(), "");
   }, [snippet.id, snippet.code]);
 
   const handleChange = (e: editor.IModelContentChangedEvent) => {
@@ -60,26 +60,22 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
 
     const changes = e.changes.map((c) => ({ text: c.text, rangeLength: c.rangeLength }));
     const ev = stateRef.current.process(buf, changes, e.isFlush);
-    onStatsRef.current(stateRef.current.stats());
+    onStatsRef.current(stateRef.current.stats(), buf);
     onEventRef.current(ev);
 
     const willComplete = buf === tgt;
 
-    // ── 사운드 (완료 시엔 팡파레만) ──
+    // ── 사운드: 자동완성/포맷으로 맞을 때(탁/촤라락), 완성 때(팡파레)만. 틀리는 소리 없음. ──
     if (!willComplete) {
       if (ev.jump >= BIG_JUMP) sfx.burst();
       else if (ev.accepted) sfx.accept();
-      else if (ev.errored) sfx.error();
-      else if (ev.advanced === 1) sfx.tick();
-      if (ev.milestone) sfx.milestone();
     }
 
-    // ── 완료 판정 ──
     if (willComplete) {
       doneRef.current = true;
       const elapsed = performance.now() - (startRef.current ?? performance.now());
       const s = stateRef.current.stats();
-      const result = computeScore(tgt.length, s.errorChars, elapsed, s.maxCombo, s.autoAccepts);
+      const result = computeScore(tgt.length, elapsed, s.autoAccepts);
       sfx.complete();
       onCompleteRef.current(result);
     }
@@ -110,7 +106,7 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
     // 전체 붙여넣기 치트 최소 방어.
     ed.onDidPaste(() => {
       const v = ed.getValue();
-      if (v.length - correctPrefixLength(v, targetRef.current) > 20) {
+      if (v.length - countMatched(v, targetRef.current) > 20) {
         ed.trigger("anti-cheat", "undo", null);
       }
     });
@@ -120,17 +116,14 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
   };
 
   const options: editor.IStandaloneEditorConstructionOptions = {
-    // ── 자동완성 ON ──
+    // ── 자동완성 ON (멤버 자동완성이 뜨도록 진단만 끄고 제안은 유지) ──
     quickSuggestions: { other: true, comments: false, strings: false },
     suggestOnTriggerCharacters: true,
     tabCompletion: "on",
     wordBasedSuggestions: "currentDocument",
     acceptSuggestionOnEnter: "off", // Enter는 줄바꿈, 수락은 Tab
 
-    // ── 자동 닫는 괄호/따옴표 + 자동 들여쓰기 ON (IDE 기본 동작) ──
-    // autoIndent: "full" → `{`+Enter 시 한 탭 들여쓴 줄 + 닫는 `}`를 아래 줄에 자동 생성.
-    // 표준 2칸 들여쓰기 스니펫은 자동 들여쓰기 결과가 목표와 그대로 맞는다.
-    // (구조가 복잡해 어긋나면 Ctrl/⌘+S 포맷으로 한 번에 정렬 → "촤라락")
+    // ── 자동 닫는 괄호/따옴표 + 자동 들여쓰기 ON (IDE 기본) ──
     autoIndent: "full",
     formatOnType: false,
     formatOnPaste: false,

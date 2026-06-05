@@ -1,11 +1,8 @@
 export type Lang = "javascript" | "typescript" | "python" | "java" | "cpp";
 
-export type Difficulty = "easy" | "medium" | "hard";
-
 export interface Snippet {
   id: string;
   lang: Lang;
-  difficulty: Difficulty;
   title: string;
   /** 목표 코드. 줄바꿈은 항상 \n. 채점 전에 normalize()로 한 번 더 정규화한다. */
   code: string;
@@ -29,243 +26,83 @@ export const LANG_LABELS: Record<Lang, string> = {
   cpp: "C++",
 };
 
+// 언어별 긴글연습 1개씩.
+// JS/TS는 변수를 "타입이 추론되도록" 선언해서, numbers.length / users.map 같은
+// 멤버 자동완성이 실제로 뜨게 했다(any가 되지 않게).
 const raw: Snippet[] = [
-  // ───────────── JavaScript ─────────────
   {
-    id: "js-greet",
+    id: "js-arrays",
     lang: "javascript",
-    difficulty: "easy",
-    title: "인사 함수",
-    code: `function greet(name) {
-  console.log("Hello, " + name);
-}`,
+    title: "배열 다루기",
+    code: `const numbers = [5, 3, 8, 1, 9, 2, 7];
+const doubled = numbers.map((n) => n * 2);
+const evens = doubled.filter((n) => n % 2 === 0);
+let total = 0;
+for (const value of evens) {
+  total += value;
+}
+console.log("sum:", total);
+console.log("count:", evens.length);`,
   },
   {
-    id: "js-sum",
-    lang: "javascript",
-    difficulty: "easy",
-    title: "배열 합계",
-    code: `const sum = (arr) => arr.reduce((a, b) => a + b, 0);`,
-  },
-  {
-    id: "js-fetch",
-    lang: "javascript",
-    difficulty: "medium",
-    title: "비동기 fetch",
-    code: `async function getUser(id) {
-  const res = await fetch("/api/users/" + id);
-  const user = await res.json();
-  return user;
-}`,
-  },
-  {
-    id: "js-filter",
-    lang: "javascript",
-    difficulty: "medium",
-    title: "짝수 필터",
-    code: `const evens = numbers.filter((n) => n % 2 === 0);
-console.log(evens.length);`,
-  },
-  {
-    id: "js-class",
-    lang: "javascript",
-    difficulty: "hard",
-    title: "카운터 클래스",
-    code: `class Counter {
-  constructor() {
-    this.count = 0;
-  }
-  increment() {
-    this.count += 1;
-    return this.count;
-  }
-}`,
-  },
-
-  {
-    id: "js-total",
-    lang: "javascript",
-    difficulty: "medium",
-    title: "합계 계산 (반복 토큰)",
-    code: `function calculateTotal(items) {
-  let total = 0;
-  for (const item of items) {
-    total += item.price * item.quantity;
-  }
-  return total;
-}`,
-  },
-  {
-    id: "js-debounce",
-    lang: "javascript",
-    difficulty: "hard",
-    title: "디바운스",
-    code: `function debounce(callback, delay) {
-  let timer;
-  return function (...args) {
-    clearTimeout(timer);
-    timer = setTimeout(() => callback(...args), delay);
-  };
-}`,
-  },
-  {
-    id: "js-group",
-    lang: "javascript",
-    difficulty: "hard",
-    title: "그룹핑 (반복 토큰)",
-    code: `function groupBy(records, keyFn) {
-  const groups = {};
-  for (const record of records) {
-    const key = keyFn(record);
-    groups[key] = groups[key] || [];
-    groups[key].push(record);
-  }
-  return groups;
-}`,
-  },
-
-  // ───────────── TypeScript ─────────────
-  {
-    id: "ts-interface",
+    id: "ts-users",
     lang: "typescript",
-    difficulty: "easy",
-    title: "User 인터페이스",
+    title: "유저 목록",
     code: `interface User {
   id: number;
   name: string;
-  active: boolean;
-}`,
-  },
-  {
-    id: "ts-generic",
-    lang: "typescript",
-    difficulty: "medium",
-    title: "제네릭 first",
-    code: `function first<T>(arr: T[]): T | undefined {
-  return arr[0];
-}`,
-  },
-  {
-    id: "ts-map",
-    lang: "typescript",
-    difficulty: "medium",
-    title: "이름 매핑",
-    code: `const names: string[] = users.map((u: User) => u.name);`,
-  },
-  {
-    id: "ts-enum",
-    lang: "typescript",
-    difficulty: "hard",
-    title: "상태 enum 처리",
-    code: `enum Status {
-  Active,
-  Inactive,
 }
 
-function isActive(s: Status): boolean {
-  return s === Status.Active;
-}`,
-  },
-
-  {
-    id: "ts-fetch",
-    lang: "typescript",
-    difficulty: "hard",
-    title: "타입드 fetch (반복 토큰)",
-    code: `async function fetchUser(userId: number): Promise<User> {
-  const response = await fetch(\`/api/users/\${userId}\`);
-  const result = await response.json();
-  return result as User;
-}`,
+const users: User[] = [];
+users.push({ id: 1, name: "Ada" });
+users.push({ id: 2, name: "Linus" });
+const names = users.map((user) => user.name);
+console.log(names.join(", "));`,
   },
   {
-    id: "ts-result",
-    lang: "typescript",
-    difficulty: "medium",
-    title: "Result 타입",
-    code: `type Result<T> = { ok: true; value: T } | { ok: false; error: string };
-
-function unwrap<T>(result: Result<T>): T {
-  if (result.ok) return result.value;
-  throw new Error(result.error);
-}`,
-  },
-
-  // ───────────── Python ─────────────
-  {
-    id: "py-greet",
+    id: "py-fib",
     lang: "python",
-    difficulty: "easy",
-    title: "인사 함수",
-    code: `def greet(name):
-    print("Hello, " + name)`,
-  },
-  {
-    id: "py-comp",
-    lang: "python",
-    difficulty: "medium",
-    title: "리스트 컴프리헨션",
-    code: `squares = [n * n for n in range(10) if n % 2 == 0]
-print(squares)`,
-  },
-  {
-    id: "py-class",
-    lang: "python",
-    difficulty: "hard",
-    title: "Point 클래스",
-    code: `class Point:
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
+    title: "피보나치",
+    code: `def fibonacci(count):
+    result = []
+    a, b = 0, 1
+    for _ in range(count):
+        result.append(a)
+        a, b = b, a + b
+    return result
 
-    def dist(self):
-        return (self.x ** 2 + self.y ** 2) ** 0.5`,
+print(fibonacci(10))`,
   },
-
-  // ───────────── Java ─────────────
   {
-    id: "java-hello",
+    id: "java-sum",
     lang: "java",
-    difficulty: "easy",
-    title: "Hello World",
+    title: "배열 합계",
     code: `public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello, World");
+        int[] numbers = {5, 3, 8, 1, 9};
+        int total = 0;
+        for (int number : numbers) {
+            total += number;
+        }
+        System.out.println("sum = " + total);
     }
 }`,
   },
   {
-    id: "java-loop",
-    lang: "java",
-    difficulty: "medium",
-    title: "합계 루프",
-    code: `int sum = 0;
-for (int i = 0; i < nums.length; i++) {
-    sum += nums[i];
-}`,
-  },
-
-  // ───────────── C++ ─────────────
-  {
-    id: "cpp-hello",
+    id: "cpp-sum",
     lang: "cpp",
-    difficulty: "easy",
-    title: "Hello World",
+    title: "벡터 합계",
     code: `#include <iostream>
+#include <vector>
 
 int main() {
-    std::cout << "Hello, World" << std::endl;
+    std::vector<int> numbers = {5, 3, 8, 1, 9};
+    int total = 0;
+    for (int number : numbers) {
+        total += number;
+    }
+    std::cout << "sum = " << total << std::endl;
     return 0;
-}`,
-  },
-  {
-    id: "cpp-vector",
-    lang: "cpp",
-    difficulty: "medium",
-    title: "벡터 합계",
-    code: `int sum = 0;
-for (int x : nums) {
-    sum += x;
 }`,
   },
 ];

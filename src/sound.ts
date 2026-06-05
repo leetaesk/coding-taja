@@ -45,22 +45,12 @@ function tone(
   o.stop(t0 + dur + 0.02);
 }
 
+// 개념상: 틀리는 소리/키 타닥 소리는 없다. 자동완성·포맷으로 편하게 맞을 때(탁/촤라락)와
+// 코드가 완성될 때(complete)만 소리가 난다.
 export const sfx = {
-  /** 일반 키 정타 — 아주 짧고 작은 틱 */
-  tick() {
-    tone(420, 0.025, { type: "square", gain: 0.022 });
-  },
   /** 자동완성 수락 — 경쾌한 "탁" */
   accept() {
     tone(740, 0.06, { type: "triangle", gain: 0.12, sweepTo: 1180 });
-  },
-  /** 오타 — 짧은 저음 부저 */
-  error() {
-    tone(150, 0.1, { type: "sawtooth", gain: 0.05, sweepTo: 90 });
-  },
-  /** 콤보 마일스톤(10, 20, ...) — 살짝 높은 띵 */
-  milestone() {
-    tone(1320, 0.08, { type: "sine", gain: 0.09 });
   },
   /** 한 번에 왕창 맞음(자동완성/포맷) — 빠른 상승 "촤라락" */
   burst() {

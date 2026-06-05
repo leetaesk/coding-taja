@@ -25,20 +25,8 @@ export default function ResultCard({ result, isNewBest, onRetry, onNext }: Props
             <b>{result.speed} CPM</b>
           </li>
           <li>
-            <span>정확도</span>
-            <b>{(result.accuracy * 100).toFixed(1)}%</b>
-          </li>
-          <li>
             <span>시간</span>
             <b>{result.elapsedSec.toFixed(1)}s</b>
-          </li>
-          <li>
-            <span>오타</span>
-            <b>{result.errorChars}</b>
-          </li>
-          <li>
-            <span>최대 콤보</span>
-            <b>{result.maxCombo}</b>
           </li>
           <li>
             <span>⚡ 자동완성</span>

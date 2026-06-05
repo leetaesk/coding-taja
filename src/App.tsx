@@ -13,20 +13,7 @@ import { BIG_JUMP, type ProcessEvents, type ScoreResult, type Stats } from "./sc
 import { getBest, submitScore } from "./storage";
 import { isSound, setSound } from "./sound";
 
-const DIFF_LABEL: Record<string, string> = {
-  easy: "쉬움",
-  medium: "보통",
-  hard: "어려움",
-};
-
-const EMPTY_STATS: Stats = {
-  correct: 0,
-  total: 0,
-  errorChars: 0,
-  combo: 0,
-  maxCombo: 0,
-  autoAccepts: 0,
-};
+const EMPTY_STATS: Stats = { matched: 0, total: 0, autoAccepts: 0 };
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("javascript");
@@ -35,15 +22,15 @@ export default function App() {
   const snippet: Snippet | undefined = list[index];
 
   const [stats, setStats] = useState<Stats>(EMPTY_STATS);
+  const [buf, setBuf] = useState("");
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [isNewBest, setIsNewBest] = useState(false);
   const [attempt, setAttempt] = useState(0); // 에디터 강제 remount 키
 
   const [soundOn, setSoundOn] = useState(isSound());
-  const [takPulse, setTakPulse] = useState(0); // "탁!" 팝업 (단일 수락)
-  const [burstPulse, setBurstPulse] = useState(0); // "촤라락!" 버스트 (왕창 맞음)
+  const [takPulse, setTakPulse] = useState(0); // "탁!" (단일 수락)
+  const [burstPulse, setBurstPulse] = useState(0); // "촤라락!" (왕창 맞음)
 
-  // 라이브 타이머
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [nowTs, setNowTs] = useState(0);
   const running = startedAt !== null && result === null;
@@ -58,6 +45,7 @@ export default function App() {
 
   const resetRun = useCallback(() => {
     setStats({ ...EMPTY_STATS, total: snippet?.code.length ?? 0 });
+    setBuf("");
     setResult(null);
     setIsNewBest(false);
     setStartedAt(null);
@@ -81,18 +69,16 @@ export default function App() {
   }, [list.length, resetRun]);
 
   const handleStats = useCallback(
-    (s: Stats) => {
+    (s: Stats, b: string) => {
       setStats(s);
-      if (startedAt === null && (s.correct > 0 || s.errorChars > 0)) {
-        setStartedAt(performance.now());
-      }
+      setBuf(b);
+      if (startedAt === null && b.length > 0) setStartedAt(performance.now());
     },
     [startedAt],
   );
 
   const handleEvent = useCallback((e: ProcessEvents) => {
-    if (e.jump >= BIG_JUMP)
-      setBurstPulse((k) => k + 1); // 자동완성/포맷으로 촤라락
+    if (e.jump >= BIG_JUMP) setBurstPulse((k) => k + 1);
     else if (e.accepted) setTakPulse((k) => k + 1);
   }, []);
 
@@ -122,17 +108,18 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [result, retry, next]);
 
-  const pct = stats.total > 0 ? (stats.correct / stats.total) * 100 : 0;
+  const pct = stats.total > 0 ? (stats.matched / stats.total) * 100 : 0;
   const best = snippet ? getBest(snippet.id) : null;
 
   const elapsedSec = startedAt !== null ? Math.max(0, (nowTs - startedAt) / 1000) : 0;
-  const liveCpm =
-    elapsedSec > 0.3 ? Math.round(stats.correct / (elapsedSec / 60)) : 0;
+  const liveCpm = elapsedSec > 0.3 ? Math.round(stats.matched / (elapsedSec / 60)) : 0;
 
   return (
     <div className="app">
       <header className="topbar">
-        <h1>⌨️ 코딩 타자 <span className="accent">탁탁</span></h1>
+        <h1>
+          ⌨️ 코딩 타자 <span className="accent">탁탁</span>
+        </h1>
         <nav className="langs">
           {LANGS.map((l) => (
             <button
@@ -157,14 +144,9 @@ export default function App() {
         <>
           <div className="meta">
             <span className="title">{snippet.title}</span>
-            <span className={`badge ${snippet.difficulty}`}>
-              {DIFF_LABEL[snippet.difficulty]}
-            </span>
-            <span className="counter">
-              {index + 1} / {list.length}
-            </span>
-            <button className="restart" onClick={retry} title="현재 스니펫 다시">
-              ↻ 재시작
+            <span className="lang-tag">{LANG_LABELS[snippet.lang]}</span>
+            <button className="restart" onClick={retry} title="처음부터 다시">
+              ↻ 다시
             </button>
             {best !== null && <span className="best">베스트 {best}</span>}
           </div>
@@ -173,38 +155,32 @@ export default function App() {
           <div className="hud">
             <div className="progress">
               <div className="progress-bar" style={{ width: `${pct}%` }} />
-              <span className="progress-text">
-                {stats.correct} / {stats.total} ({Math.round(pct)}%)
-              </span>
+              <span className="progress-text">완성 {Math.round(pct)}%</span>
             </div>
             <div className="gauges">
+              <Gauge label="속도" value={`${liveCpm}`} unit="CPM" />
+              <Gauge label="시간" value={elapsedSec.toFixed(1)} unit="s" />
               <Gauge
-                className={stats.combo >= 10 ? "hot" : ""}
-                label="콤보"
+                label="⚡자동완성"
                 value={
-                  <span key={stats.combo} className="combo-val">
-                    {stats.combo}
+                  <span key={stats.autoAccepts} className="combo-val">
+                    {stats.autoAccepts}
                   </span>
                 }
               />
-              <Gauge label="속도" value={`${liveCpm}`} unit="CPM" />
-              <Gauge label="시간" value={elapsedSec.toFixed(1)} unit="s" />
-              <Gauge label="⚡자동완성" value={`${stats.autoAccepts}`} />
-              <Gauge label="오타" value={`${stats.errorChars}`} />
             </div>
           </div>
 
-          <main className="stage">
+          <main className="panes">
             <section className="pane target">
-              <div className="pane-label">보기 — 이 코드를 아래에 그대로 입력</div>
+              <div className="pane-label">보기 — 이 코드를 오른쪽에 그대로 입력</div>
               {burstPulse > 0 && <div key={burstPulse} className="target-shine" />}
-              <TargetView code={snippet.code} correct={stats.correct} />
+              <TargetView code={snippet.code} buf={buf} />
             </section>
 
             <section className="pane input">
               <div className="pane-label">
-                ⌨️ 내 타이핑 · 자동완성 ON · 수락 <kbd>Tab</kbd> · 포맷{" "}
-                <kbd>Ctrl/⌘+S</kbd>
+                ⌨️ 입력 · 자동완성 ON · 수락 <kbd>Tab</kbd> · 포맷 <kbd>Ctrl/⌘+S</kbd>
               </div>
               <div className="editor-host">
                 {takPulse > 0 && (
@@ -248,15 +224,13 @@ function Gauge({
   label,
   value,
   unit,
-  className = "",
 }: {
   label: string;
   value: ReactNode;
   unit?: string;
-  className?: string;
 }) {
   return (
-    <div className={`gauge ${className}`}>
+    <div className="gauge">
       <div className="gauge-label">{label}</div>
       <div className="gauge-value">
         {value}

@@ -132,6 +132,13 @@ button:active {
   color: var(--muted);
   font-size: 13px;
 }
+.lang-tag {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--accent-2);
+}
 .best {
   margin-left: auto;
   color: var(--accent);
@@ -172,7 +179,7 @@ button:active {
 
 .gauges {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 .gauge {
@@ -219,20 +226,12 @@ button:active {
   }
 }
 
-/* ── 한컴식 세로 배치: 위=보기(목표), 아래=내 타이핑 ── */
-.stage {
-  display: flex;
-  flex-direction: column;
+/* ── 좌우 배치: 왼쪽=보기(목표), 오른쪽=입력 ── */
+.panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
   flex: 1;
-  min-height: 0;
-}
-.stage .pane.target {
-  flex: 0 1 auto;
-  max-height: 42%;
-}
-.stage .pane.input {
-  flex: 1 1 auto;
   min-height: 0;
 }
 .pane {
@@ -268,10 +267,6 @@ button:active {
   min-height: 1.6em;
   padding: 0 12px;
 }
-.tline.active {
-  background: rgba(106, 183, 255, 0.1);
-  box-shadow: inset 3px 0 0 var(--accent-2);
-}
 .tline .ln {
   flex: none;
   width: 2.4em;
@@ -280,19 +275,17 @@ button:active {
   color: #50505a;
   user-select: none;
 }
-.tline.active .ln {
-  color: var(--accent-2);
-}
 .tcode {
   white-space: pre;
 }
-.tcode .done {
-  color: #d4e8ff;
-  background: rgba(106, 183, 255, 0.22);
-  border-radius: 2px;
-}
-.tcode .rest {
+/* 칸 단위 매칭: 맞은 글자만 파란 배경 */
+.tcode .cell {
   color: var(--text);
+}
+.tcode .cell-ok {
+  color: #eaf4ff;
+  background: rgba(106, 183, 255, 0.28);
+  border-radius: 2px;
 }
 .restart {
   font-size: 12px;

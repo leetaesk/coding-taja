@@ -1,59 +1,47 @@
-import { useEffect, useRef } from "react";
-
 interface Props {
   code: string;
-  /** 지금까지 정타로 맞은 글자 수(정타 prefix 길이) */
-  correct: number;
+  /** 현재 입력 버퍼 (칸 단위 매칭용) */
+  buf: string;
+}
+
+interface Seg {
+  text: string;
+  ok: boolean;
+}
+
+/** 한 줄을 버퍼 같은 줄과 칸(열) 단위로 비교해, 맞은/틀린 구간으로 묶는다. */
+function segmentsFor(targetLine: string, bufLine: string): Seg[] {
+  const segs: Seg[] = [];
+  for (let c = 0; c < targetLine.length; c++) {
+    const ok = c < bufLine.length && bufLine[c] === targetLine[c];
+    const last = segs[segs.length - 1];
+    if (last && last.ok === ok) last.text += targetLine[c];
+    else segs.push({ text: targetLine[c], ok });
+  }
+  return segs;
 }
 
 /**
- * 한컴타자연습식 "보기" 줄. 목표 코드를 줄 단위로 보여주고,
- *  - 맞은 글자는 파란색으로 채우고
- *  - 지금 치고 있는 줄을 강조 + 자동 스크롤한다.
+ * 왼쪽 "보기" 코드. 맞은 글자는 칸 단위로 파란 배경 표시.
+ * prefix가 아니라 줄·칸 단위라, 2번째 줄이 틀려도 3번째 줄이 맞으면 그 줄은 맞다고 나온다.
  */
-export default function TargetView({ code, correct }: Props) {
-  const lines = code.split("\n");
-
-  // 각 줄의 시작 오프셋(개행 포함) 계산
-  let offset = 0;
-  const rows = lines.map((line) => {
-    const start = offset;
-    offset += line.length + 1; // +1 = 개행
-    return { line, start };
-  });
-
-  // 현재 줄 = 정타 경계(correct)가 걸쳐 있는 줄
-  let active = rows.length - 1;
-  for (let i = 0; i < rows.length; i++) {
-    const end = rows[i].start + rows[i].line.length;
-    if (correct <= end) {
-      active = i;
-      break;
-    }
-  }
-
-  const activeRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+export default function TargetView({ code, buf }: Props) {
+  const tLines = code.split("\n");
+  const bLines = buf.split("\n");
 
   return (
     <div className="target-view">
-      {rows.map(({ line, start }, i) => {
-        const doneInLine = Math.max(0, Math.min(correct - start, line.length));
-        const matched = line.slice(0, doneInLine);
-        const rest = line.slice(doneInLine);
-        const isActive = i === active;
+      {tLines.map((line, i) => {
+        const segs = segmentsFor(line, bLines[i] ?? "");
         return (
-          <div
-            key={i}
-            ref={isActive ? activeRef : undefined}
-            className={`tline${isActive ? " active" : ""}`}
-          >
+          <div className="tline" key={i}>
             <span className="ln">{i + 1}</span>
             <code className="tcode">
-              <span className="done">{matched}</span>
-              <span className="rest">{rest}</span>
+              {segs.map((s, j) => (
+                <span key={j} className={s.ok ? "cell-ok" : "cell"}>
+                  {s.text}
+                </span>
+              ))}
             </code>
           </div>
         );
