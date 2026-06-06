@@ -3,6 +3,7 @@
 // 이 파일은 React 트리가 그려지기 전에 한 번 import 되어야 한다 (main.tsx 최상단).
 import * as monaco from "monaco-editor";
 import { loader } from "@monaco-editor/react";
+import { registerSnippets } from "./completions";
 
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import jsonWorker from "monaco-editor/esm/vs/language/json/json.worker?worker";
@@ -46,5 +47,15 @@ monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions(tsOff);
 monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions(tsOff);
 monaco.languages.json.jsonDefaults.setDiagnosticsOptions({ validate: false });
 monaco.languages.css.cssDefaults.setOptions({ validate: false });
+
+// .tsx/.jsx 를 위해 JSX 파싱 허용 (진단은 어차피 꺼져 있음).
+monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+  jsx: monaco.languages.typescript.JsxEmit.React,
+  target: monaco.languages.typescript.ScriptTarget.ESNext,
+  allowNonTsExtensions: true,
+});
+
+// 커스텀 스니펫 자동완성(!, rafc, clg, useState ...) 등록.
+registerSnippets();
 
 export {};

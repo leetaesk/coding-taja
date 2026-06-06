@@ -1,14 +1,23 @@
-export type Lang = "javascript" | "typescript" | "python" | "java" | "cpp";
+export type Lang =
+  | "javascript"
+  | "typescript"
+  | "python"
+  | "java"
+  | "cpp"
+  | "html"
+  | "css";
 
 export interface Snippet {
   id: string;
+  /** 표시 파일명 (예: "Button.tsx") — 언어 추론 + rafc 컴포넌트명에 사용 */
+  file: string;
   lang: Lang;
-  title: string;
-  /** 목표 코드. 줄바꿈은 항상 \n. 채점 전에 normalize()로 한 번 더 정규화한다. */
+  /** 자동완성 팁 (예: "rafc + Tab") */
+  hint: string;
   code: string;
 }
 
-/** \r\n / \r 를 \n 으로, 그리고 줄 끝 공백을 제거해 채점 기준을 안정화한다. */
+/** \r\n / \r → \n, 줄 끝 공백 제거. 채점 기준 안정화. */
 export function normalize(code: string): string {
   return code
     .replace(/\r\n?/g, "\n")
@@ -18,22 +27,80 @@ export function normalize(code: string): string {
     .replace(/\n+$/g, "");
 }
 
-export const LANG_LABELS: Record<Lang, string> = {
-  javascript: "JavaScript",
-  typescript: "TypeScript",
-  python: "Python",
-  java: "Java",
-  cpp: "C++",
+const EXT_LANG: Record<string, Lang> = {
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  py: "python",
+  java: "java",
+  cpp: "cpp",
+  cc: "cpp",
+  html: "html",
+  css: "css",
 };
 
-// 언어별 긴글연습 1개씩.
-// JS/TS는 변수를 "타입이 추론되도록" 선언해서, numbers.length / users.map 같은
-// 멤버 자동완성이 실제로 뜨게 했다(any가 되지 않게).
-const raw: Snippet[] = [
+export function langOf(file: string): Lang {
+  const ext = file.split(".").pop()?.toLowerCase() ?? "";
+  return EXT_LANG[ext] ?? "javascript";
+}
+
+/** 파일명 → 컴포넌트/식별자 베이스 (rafc 등에서 사용) */
+export function baseName(file: string): string {
+  const base = file.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_]/g, "");
+  return base || "Component";
+}
+
+type Raw = Omit<Snippet, "lang" | "code"> & { code: string };
+
+const raw: Raw[] = [
+  {
+    id: "html-boilerplate",
+    file: "index.html",
+    hint: "! + Tab 으로 HTML5 통째 ✨",
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>탁탁</title>
+</head>
+<body>
+  <h1>Hello, World</h1>
+</body>
+</html>`,
+  },
+  {
+    id: "react-button",
+    file: "Button.tsx",
+    hint: "rafc + Tab → 컴포넌트 통째 ✨",
+    code: `import React from "react";
+
+const Button = () => {
+  return <button className="btn">Click</button>;
+};
+
+export default Button;`,
+  },
+  {
+    id: "react-hook",
+    file: "useToggle.ts",
+    hint: "useState + Tab",
+    code: `import { useState } from "react";
+
+function useToggle(initial: boolean) {
+  const [value, setValue] = useState(initial);
+  const toggle = () => setValue((prev) => !prev);
+  return [value, toggle] as const;
+}
+
+export default useToggle;`,
+  },
   {
     id: "js-arrays",
-    lang: "javascript",
-    title: "배열 다루기",
+    file: "arrays.js",
+    hint: "numbers. → map/filter/length · clg",
     code: `const numbers = [5, 3, 8, 1, 9, 2, 7];
 const doubled = numbers.map((n) => n * 2);
 const evens = doubled.filter((n) => n % 2 === 0);
@@ -46,8 +113,8 @@ console.log("count:", evens.length);`,
   },
   {
     id: "ts-users",
-    lang: "typescript",
-    title: "유저 목록",
+    file: "users.ts",
+    hint: "users. / user. 멤버 자동완성",
     code: `interface User {
   id: number;
   name: string;
@@ -61,8 +128,8 @@ console.log(names.join(", "));`,
   },
   {
     id: "py-fib",
-    lang: "python",
-    title: "피보나치",
+    file: "fib.py",
+    hint: "반복 토큰 단어 자동완성",
     code: `def fibonacci(count):
     result = []
     a, b = 0, 1
@@ -73,47 +140,10 @@ console.log(names.join(", "));`,
 
 print(fibonacci(10))`,
   },
-  {
-    id: "java-sum",
-    lang: "java",
-    title: "배열 합계",
-    code: `public class Main {
-    public static void main(String[] args) {
-        int[] numbers = {5, 3, 8, 1, 9};
-        int total = 0;
-        for (int number : numbers) {
-            total += number;
-        }
-        System.out.println("sum = " + total);
-    }
-}`,
-  },
-  {
-    id: "cpp-sum",
-    lang: "cpp",
-    title: "벡터 합계",
-    code: `#include <iostream>
-#include <vector>
-
-int main() {
-    std::vector<int> numbers = {5, 3, 8, 1, 9};
-    int total = 0;
-    for (int number : numbers) {
-        total += number;
-    }
-    std::cout << "sum = " << total << std::endl;
-    return 0;
-}`,
-  },
 ];
 
 export const SNIPPETS: Snippet[] = raw.map((s) => ({
   ...s,
+  lang: langOf(s.file),
   code: normalize(s.code),
 }));
-
-export function snippetsByLang(lang: Lang): Snippet[] {
-  return SNIPPETS.filter((s) => s.lang === lang);
-}
-
-export const LANGS = Object.keys(LANG_LABELS) as Lang[];
