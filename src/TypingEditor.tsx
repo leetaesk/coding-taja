@@ -155,7 +155,10 @@ export default function TypingEditor({ snippet, onStats, onEvent, onComplete }: 
   return (
     <Editor
       key={snippet.id}
-      language={snippet.lang}
+      // 파일 경로(확장자)를 줘야 Monaco가 .tsx → JSX, .html → HTML 로 인식해
+      // 해당 언어 서비스/자동완성이 제대로 붙는다. (language prop 대신 path로 추론)
+      path={snippet.file}
+      defaultLanguage={snippet.lang}
       defaultValue=""
       theme="vs-dark"
       onMount={handleMount}
